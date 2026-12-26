@@ -15,6 +15,20 @@ public class SuitableForAttackUnitsFinderImpl implements SuitableForAttackUnitsF
             return result;
         }
 
+        boolean[][] aliveByColumnAndRow = new boolean[unitsByRow.size()][21];
+        for (int column = 0; column < unitsByRow.size(); column++) {
+            List<Unit> columnUnits = unitsByRow.get(column);
+            if (columnUnits == null) {
+                continue;
+            }
+            for (Unit unit : columnUnits) {
+                if (unit != null && unit.isAlive()
+                        && unit.getyCoordinate() >= 0 && unit.getyCoordinate() < 21) {
+                    aliveByColumnAndRow[column][unit.getyCoordinate()] = true;
+                }
+            }
+        }
+
         int step = isLeftArmyTarget ? -1 : 1;
         for (int column = 0; column < unitsByRow.size(); column++) {
             List<Unit> columnUnits = unitsByRow.get(column);
@@ -22,7 +36,8 @@ public class SuitableForAttackUnitsFinderImpl implements SuitableForAttackUnitsF
                 continue;
             }
             for (Unit unit : columnUnits) {
-                if (unit == null || !unit.isAlive() || isBlockedByNeighbour(unit, unitsByRow, column, step)) {
+                if (unit == null || !unit.isAlive()
+                        || isBlockedByNeighbour(unit, aliveByColumnAndRow, column, step)) {
                     continue;
                 }
                 result.add(unit);
@@ -31,21 +46,13 @@ public class SuitableForAttackUnitsFinderImpl implements SuitableForAttackUnitsF
         return result;
     }
 
-    private boolean isBlockedByNeighbour(Unit unit, List<List<Unit>> unitsByRow,
+    private boolean isBlockedByNeighbour(Unit unit, boolean[][] aliveByColumnAndRow,
                                          int column, int step) {
         int neighbourColumn = column - step;
-        if (neighbourColumn < 0 || neighbourColumn >= unitsByRow.size()) {
+        if (neighbourColumn < 0 || neighbourColumn >= aliveByColumnAndRow.length
+                || unit.getyCoordinate() < 0 || unit.getyCoordinate() >= 21) {
             return false;
         }
-        List<Unit> neighbour = unitsByRow.get(neighbourColumn);
-        if (neighbour == null) {
-            return false;
-        }
-        for (Unit other : neighbour) {
-            if (other != null && other.isAlive() && other.getyCoordinate() == unit.getyCoordinate()) {
-                return true;
-            }
-        }
-        return false;
+        return aliveByColumnAndRow[neighbourColumn][unit.getyCoordinate()];
     }
 }
